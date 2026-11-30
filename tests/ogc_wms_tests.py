@@ -948,6 +948,7 @@ class OgcWmsTests(OgcTests):
         permissions['wms_services'][0]['layers'][2]['attributes'].append('measurement')
         permissions['wms_services'][0]['layers'][2]['attributes'].append('measure_unit')
         permissions['wms_services'][0]['layers'][2]['attributes'].append('address')
+        permissions['wms_services'][0]['layers'][2]['attributes'].append('virtual')
 
         resources = deepcopy(self.WMS_RESOURCES)
         edit_points_resource = resources['wms_services'][0]['root_layer']['layers'][0]['layers'][0]
@@ -986,6 +987,10 @@ class OgcWmsTests(OgcTests):
         edit_points_resource["attributes"].append({
             "name": "address",
             "value_template": "{{feature.address}} {{feature.city}}" # Refers to non-existing attribute city
+        })
+        edit_points_resource["attributes"].append({
+            "name": "virtual",
+            "value_template": "This is a virtual attribute"
         })
         edit_points_resource['info_template'] = {
             "type": "sql",
@@ -1078,6 +1083,12 @@ class OgcWmsTests(OgcTests):
         # Missing attribute due to invalid template
         self.assertTrue(
             doc.find("./Layer[@name='edit_points']/Feature/Attribute[@name='address']") is None
+        )
+
+        # Virtual attribute
+        self.assertEqual(
+            doc.find("./Layer[@name='edit_points']/Feature/Attribute[@name='virtual']").get("value"),
+            'This is a virtual attribute'
         )
 
         # Link formatting

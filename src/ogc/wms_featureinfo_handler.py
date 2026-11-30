@@ -381,9 +381,9 @@ class WmsFeatureInfoHandler(WmsHandler):
                     attributes = [
                         {
                             'name': name,
-                            'value': feature['attributes'][name]
+                            'value': feature['attributes'].get(name)
                         }
-                        for name in permitted_attributes if name in feature['attributes']
+                        for name in permitted_attributes
                     ]
                     # Append computed attributes
                     attributes += [
@@ -397,7 +397,7 @@ class WmsFeatureInfoHandler(WmsHandler):
                     ]
                     feature['attributes'] = attributes
                 else:
-                    feature['attributes'] = [
+                    attributes = [
                         {
                             'name': name,
                             'value': value
@@ -406,6 +406,15 @@ class WmsFeatureInfoHandler(WmsHandler):
                         # NOTE: Preserve attributes which are not listed in the feature resource attributes
                         if name in permitted_attributes or name not in layer_permissions['all_attributes']
                     ]
+                    # Append virtual attributes (defined in resources, but do not exist in data)
+                    attributes += [
+                        {
+                            'name': name,
+                            'value': permitted_attributes.get('value')
+                        }
+                        for name in permitted_attributes if name not in feature['attributes']
+                    ]
+                    feature['attributes'] = attributes
 
                 # Apply alias / value rendering
                 info_feature = InfoFeature(feature)

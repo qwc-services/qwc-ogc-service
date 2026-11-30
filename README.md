@@ -571,7 +571,7 @@ The following values are available in the templates:
   * `feature`: Feature with all (raw) attribute values from info result as properties, e.g. `feature.name`.
   * `info_format`: The output info format
 
-You can furthermore suppress an attribute by setting the `value_template` to `null`. This is useful i.e. when joining attribute values, i.e.:
+You can suppress an attribute by setting the `value_template` to `null`. This is useful i.e. when joining attribute values, i.e.:
 ```json
 "attributes": [
   {"name": "address", "value_template": "{{ feature.address }}, {{ feature.post_code }} {{ feature.city }}"},
@@ -580,11 +580,21 @@ You can furthermore suppress an attribute by setting the `value_template` to `nu
   ...
 ]
 ```
-Finally, you can set the `alias_template` to `null` to suppress the attribute alias. QWC will then render the attribute value spanning the full table width, i.e. omitting the attribute name (if a custom `info_template` is used, the behaviour is up to that template).
+
+You can set the `alias_template` to `null` to suppress the attribute alias. QWC will then render the attribute value spanning the full table width, i.e. omitting the attribute name (if a custom `info_template` is used, the behaviour is up to that template).
 
 If the `value_template` or `alias_template` fail to render, the behaviour will be the same as if they had been set to `null`.
 This means that i.e. if a `value_template` fails to render because it tried to access feature attributes which don't exist 
 (or were filtered by permissions), the entire attribute will be suppressed.
+
+You can define virtual attributes (i.e. attributes which do not exist in the queried datasource) by adding an attribute resource with
+an arbitrary `name` (used for permitting the attribute), and a `value_template` (and also an `alias_template` if desired). I.e.
+```json
+"attributes": [
+  {"name": "virtual", "value_template": "This is a virtual attribute"},
+  ...
+]
+```
 
 ### Marker params
 
