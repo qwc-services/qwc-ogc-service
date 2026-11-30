@@ -45,13 +45,13 @@ XML_LAYER_TEMPLATE = jinja2.Template("""
       {%- if feature['geometry'] %}
       <Attribute name="geometry" value="{{ feature['geometry'] }}" type="derived" />
       {%- endif %}
-      {%- for atr in feature['attributes'] %}
-      <Attribute name="{{ atr['alias']|e }}" value="{{ render_value(atr['value'], atr)|e }}" attrname="{{ atr['name']|e }}" />
+      {%- for attr in feature['attributes'] %}
+      <Attribute name="{{ attr['alias']|default('', true)|e }}" value="{{ render_value(attr['value'], attr)|e }}" attrname="{{ attr['name']|e }}" />
       {%- endfor %}
     </Feature>
     {%- endfor %}
   </Layer>
-""")
+""")  # noqa: E501
 
 
 class InfoFeature:
@@ -381,15 +381,7 @@ class WmsFeatureInfoHandler(WmsHandler):
                     attributes = [
                         {
                             'name': name,
-                            'value': (v1 := self.format_attribute_value(
-                                feature['attributes'][name], permitted_attributes[name], dataset_name
-                            )),
-                            'alias': permitted_attributes[name]['alias'],
-                            'type': type(v1).__name__,
-                            'json_aliases': {
-                                entry["name"]: entry["alias"]
-                                for entry in permitted_attributes[name].get('json_attributes', [])
-                            }
+                            'value': feature['attributes'][name]
                         }
                         for name in permitted_attributes if name in feature['attributes']
                     ]
@@ -397,10 +389,7 @@ class WmsFeatureInfoHandler(WmsHandler):
                     attributes += [
                         {
                             'name': name,
-                            'value': value,
-                            'alias': name,
-                            'type': 'str',
-                            'json_aliases': {}
+                            'value': value
                         }
                         for name, value in feature['attributes'].items()
                         # NOTE: Preserve attributes which are not listed in the feature resource attributes
@@ -411,22 +400,26 @@ class WmsFeatureInfoHandler(WmsHandler):
                     feature['attributes'] = [
                         {
                             'name': name,
-                            'value': (v2 := self.format_attribute_value(
-                                value, permitted_attributes.get(name, {}), dataset_name
-                            )),
-                            'alias': permitted_attributes.get(name, {}).get('alias', name),
-                            'type': type(v2).__name__,
-                            'json_aliases': {
-                                entry["name"]: entry["alias"]
-                                for entry in permitted_attributes.get(name, {}).get('json_attributes', [])
-                            }
+                            'value': value
                         }
                         for name, value in feature['attributes'].items()
                         # NOTE: Preserve attributes which are not listed in the feature resource attributes
                         if name in permitted_attributes or name not in layer_permissions['all_attributes']
                     ]
-                if self.skip_empty_attributes:
-                    feature['attributes'] = list(filter(lambda attr: attr['value'], feature['attributes']))
+
+                # Apply alias / value rendering
+                info_feature = InfoFeature(feature)
+                for attr in feature['attributes']:
+                    attr_config = permitted_attributes.get(attr['name'], {})
+                    attr['alias'] = self.format_attr_alias(attr['name'], attr_config, info_feature, info_format)
+                    attr['value'] = self.format_attr_value(attr['value'], attr_config, info_feature, info_format, dataset_name)
+                    attr['type'] = type(attr['value']).__name__
+
+                allow_empty = not self.skip_empty_attributes
+                feature['attributes'] = list(filter(
+                    lambda attr: attr['value'] or (allow_empty and attr['value'] == ''),
+                    feature['attributes']
+                ))
 
                 # Honour with_geometry, geomcentroid, with_bbox
                 if not with_geometry or "geometry" not in layer_permissions['attributes']:
@@ -619,26 +612,85 @@ class WmsFeatureInfoHandler(WmsHandler):
 
         return info_template
 
-    def format_attribute_value(self, value, permitted_attribute, dataset_name):
-        """ Formats an attribute value (independently of the GetFeatureInfo output format). """
-        # Empty string instead of NULL
-        if value == "NULL":
-            return ''
-
-        # Handle datetime formats
-        if isinstance(value, str):
-            for rule in self.date_conversion_rules:
+    def format_attr_alias(self, attr_name, attr_config, info_feature, info_format):
+        """ Formats an attribute alias with the alias_template, if any. """
+        if 'alias_template' in attr_config:
+            if attr_config['alias_template'] is None:
+                return None
+            else:
+                templateEnv = jinja2.Environment(loader=None, autoescape=True, undefined=jinja2.StrictUndefined)
+                alias_template = templateEnv.from_string(attr_config['alias_template'])
                 try:
-                    return format(datetime.strptime(value, rule["parse"]), rule["format"])
-                except Exception:  # noqa: PERF203
-                    pass
+                    return alias_template.render(
+                        attr_name=attr_name, feature=info_feature, info_format=info_format
+                    )
+                except Exception as e:
+                    self.logger.warning(f"Failed to render alias_template {attr_config['alias_template']}: {e!s}")
+                    return None
+        return attr_config.get('alias', attr_name)
 
-        if permitted_attribute.get('format'):
-            formatstr = permitted_attribute['format']
-            # Format according to formatstr
+    def format_attr_value(self, value, attr_config, info_feature, info_format, dataset_name):
+        """ Formats an attribute value according to format or value_template. """
+
+        # Empty string instead of NULL
+        if value == "NULL" or value == "None" or value is None:
+            value = ''
+
+        # Rewrite attachment URLs
+        elif isinstance(value, str) and value.startswith("attachment://"):
+            value = f"{self.data_service_url}/{dataset_name}/attachment?file={value[13:]}"
+
+        # Handle JSON values
+        elif isinstance(value, str) and (
+            (value.startswith('{') and value.endswith('}')) or (value.startswith('[') and value.endswith(']'))
+        ):
+            try:
+                json_value = json.loads(value)
+            except Exception as e:
+                self.logger.warn(f"Error parsing attribute value '{value}' as JSON: {e!s}")
+                json_value = None
+
+            if json_value:
+                json_attribs = {entry["name"]: entry for entry in attr_config.get('json_attributes', [])}
+                # Reorder item keys according to JSON aliases, and apply alias/value formatting
+                # NOTE: skip any keys not in JSON aliases
+                if isinstance(json_value, list) and json_attribs:
+                    # [{key1: val1, key2: val2}, ...]
+                    value = [
+                        [
+                            {
+                                "alias": self.format_attr_alias(key, json_attr, info_feature, info_format),
+                                "value": self.format_attr_value(item[key], json_attr, info_feature, info_format, dataset_name)
+                            }
+                            for key, json_attr in json_attribs.items() if key in item
+                        ]
+                        for item in json_value
+                    ]
+                elif isinstance(json_value, dict) and json_attribs:
+                    # {key1: val1, key2: val2}
+                    value = [
+                        {
+                            "alias": self.format_attr_alias(key, json_attr, info_feature, info_format),
+                            "value": self.format_attr_value(json_value[key], json_attr, info_feature, info_format, dataset_name)
+                        }
+                        for key, json_attr in json_attribs.items() if key in json_value
+                    ]
+                elif isinstance(json_value, list):
+                    # [val1, val2]
+                    value = [
+                        [{
+                            "alias": None,
+                            "value": list_value
+                        }]
+                        for list_value in json_value
+                    ]
+
+        # Format according to format
+        elif attr_config.get('format'):
+            formatstr = attr_config['format']
             if formatstr.startswith('{'):
                 # JSON dict as lookup table
-                return json.loads(formatstr).get(value, value)
+                value = json.loads(formatstr).get(value, value)
             else:
                 # Format value according to type spec in format
                 # https://docs.python.org/3/library/string.html#format-specification-mini-language
@@ -648,33 +700,32 @@ class WmsFeatureInfoHandler(WmsHandler):
                         value = int(value)
                     elif typechar in 'eEfFgGn%':
                         value = float(value)
-                    return format(value, formatstr)
+                    value = format(value, formatstr)
                 except Exception as e:
                     self.logger.warn(f"Error formatting attribute value '{value}' with format '{formatstr}': {e!s}")
-                    return value
-        elif not isinstance(value, str):
-            return value
-        elif (value.startswith('{') and value.endswith('}')) or (value.startswith('[') and value.endswith(']')):
-            # Handle JSON attributes
-            try:
-                json_value = json.loads(value)
-            except Exception as e:
-                self.logger.warn(f"Error parsing attribute value '{value}' as JSON: {e!s}")
-                return value
-            json_aliases = {entry["name"]: entry["alias"] for entry in permitted_attribute.get('json_attributes', {})}
-            if isinstance(json_value, list) and json_aliases:
-                # Reorder item keys according to JSON aliases
-                # NOTE: skip any keys not in JSON aliases
-                json_value = [
-                    {json_aliases[key]: item[key] for key in json_aliases if key in item}
-                    for item in json_value
-                ]
-            elif isinstance(json_value, dict) and json_aliases:
-                json_value = {json_aliases[key]: json_value[key] for key in json_aliases if key in json_value}
-            return json_value
+        else:
+            for rule in self.date_conversion_rules:
+                try:
+                    value = format(datetime.strptime(value, rule["parse"]), rule["format"])
+                    break
+                except Exception:
+                    pass
 
-        elif value.startswith("attachment://"):
-            return f"{self.data_service_url}/{dataset_name}/attachment?file={value[13:]}"
+        # Format with value_template
+        if 'value_template' in attr_config:
+            if attr_config['value_template'] is None:
+                value = None
+            else:
+                templateEnv = jinja2.Environment(loader=None, autoescape=True, undefined=jinja2.StrictUndefined)
+                value_template = templateEnv.from_string(attr_config['value_template'])
+                try:
+                    value = value_template.render(
+                        attr_name=attr_config['name'], value=value, feature=info_feature, info_format=info_format
+                    )
+                except Exception as e:
+                    self.logger.warning(f"Failed to render value_template {attr_config['value_template']}: {e!s}")
+                    value = None
+
         return value
 
     def render_template(self, info_template, layer_name, feature, req):
@@ -736,33 +787,40 @@ class WmsFeatureInfoHandler(WmsHandler):
 
         elif isinstance(value, list):
             result = '<table class="identify-attr-subtable"><tbody>'
-            for item in value:
-                if isinstance(item, dict):
-                    for key in item:
-                        alias = attr['json_aliases'].get(key, key)
+            for record in value:
+                if isinstance(record, list):
+                    # [[{attr1},{attr2}],[{attr1},{attr2}]]
+                    for item in record:
+                        if item['value'] is None:
+                            continue
+                        elif item['alias'] is None:
+                            result += '<tr>' + \
+                                '<td class="identify-attr-value identify-attr-single-value wrap" colspan="2">' + \
+                                self.render_template_value(item["value"]) + \
+                                '</td>' + \
+                                '</tr>'
+                        else:
+                            result += '<tr>' + \
+                                f'<td class="identify-attr-title-wrap"><i>{html.escape(item["alias"])}</i></td>' + \
+                                f'<td class="identify-attr-value wrap">{self.render_template_value(item["value"])}</td>' + \
+                                '</tr>'
+                    result += '<tr><td class="identify-attr-spacer" colspan="2"></td></tr>'
+                elif isinstance(record, dict):
+                    #[{attr1}, {attr2}]
+                    if record['value'] is None:
+                        continue
+                    elif record['alias'] is None:
                         result += '<tr>' + \
-                            f'<td class="identify-attr-title-wrap"><i>{html.escape(alias)}</i></td>' + \
-                            f'<td class="identify-attr-value wrap">{self.render_template_value(item[key])}</td>' + \
+                            '<td class="identify-attr-value identify-attr-single-value wrap" colspan="2">' + \
+                            self.render_template_value(record) + \
+                            '</td>' + \
                             '</tr>'
-                else:
-                    result += '<tr>' + \
-                        '<td class="identify-attr-value identify-attr-single-value wrap" colspan="2">' + \
-                        self.render_template_value(item) + \
-                        '</td>' + \
-                        '</tr>'
-                result += '<tr><td class="identify-attr-spacer" colspan="2"></td></tr>'
+                    else:
+                        result += '<tr>' + \
+                            f'<td class="identify-attr-title-wrap"><i>{html.escape(record["alias"])}</i></td>' + \
+                            f'<td class="identify-attr-value wrap">{self.render_template_value(record["value"])}</td>' + \
+                            '</tr>'
 
-            result += '</tbody></table>'
-            return result
-
-        elif isinstance(value, dict):
-            result = '<table class="identify-attr-subtable"><tbody>'
-            for key in value:
-                alias = attr['json_aliases'].get(key, key)
-                result += '<tr>' + \
-                    f'<td class="identify-attr-title-wrap"><i>{html.escape(alias)}</i></td>' + \
-                    f'<td class="identify-attr-value wrap">{self.render_template_value(value[key])}</td>' + \
-                    '</tr>'
             result += '</tbody></table>'
             return result
         else:

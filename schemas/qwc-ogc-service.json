@@ -378,7 +378,16 @@
                 "type": "string"
               },
               "alias": {
+                "description": "Attribute alias",
                 "type": "string"
+              },
+              "alias_template": {
+                "description": "Template for the attribute alias",
+                "type": ["string", "null"]
+              },
+              "value_template": {
+                "description": "Template for the attribute value",
+                "type": ["string", "null"]
               },
               "format": {
                 "description": "Formatting expression for converting attribute values",
@@ -390,8 +399,8 @@
                 "contentEncoding": "base64"
               },
               "json_attributes": {
-                "title": "JSON attribute aliases",
-                "description": "Aliases for attributes in JSON values of type list",
+                "title": "JSON attribute formats",
+                "description": "Formats for attributes in JSON values",
                 "type": "array",
                 "items": {
                   "type": "object",
@@ -403,19 +412,25 @@
                     "alias": {
                       "description": "Alias for attribute in JSON value",
                       "type": "string"
+                    },
+                    "alias_template": {
+                      "description": "Template for the attribute alias",
+                      "type": ["string", "null"]
+                    },
+                    "value_template": {
+                      "description": "Template for the attribute value",
+                      "type": ["string", "null"]
                     }
                   },
                   "required": [
-                    "name",
-                    "alias"
+                    "name"
                   ],
                   "additionalProperties": false
                 }
               }
             },
             "required": [
-              "name",
-              "alias"
+              "name"
             ],
             "additionalProperties": false
           }

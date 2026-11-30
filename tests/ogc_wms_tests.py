@@ -945,6 +945,9 @@ class OgcWmsTests(OgcTests):
         permissions['wms_services'][0]['layers'][2]['attributes'].append('jsonflatlist')
         permissions['wms_services'][0]['layers'][2]['attributes'].append('jsondictlist')
         permissions['wms_services'][0]['layers'][2]['attributes'].append('jsondict')
+        permissions['wms_services'][0]['layers'][2]['attributes'].append('measurement')
+        permissions['wms_services'][0]['layers'][2]['attributes'].append('measure_unit')
+        permissions['wms_services'][0]['layers'][2]['attributes'].append('address')
 
         resources = deepcopy(self.WMS_RESOURCES)
         edit_points_resource = resources['wms_services'][0]['root_layer']['layers'][0]['layers'][0]
@@ -953,7 +956,7 @@ class OgcWmsTests(OgcTests):
         edit_points_resource["attributes"].append({"name": "num", "alias": "Number", "format": " >+10.3f"})
         edit_points_resource["attributes"].append({"name": "bool", "alias": "Boolean", "format": '{"0": "False", "1": "True"}'})
         edit_points_resource["attributes"].append({"name": "date", "alias": "Date"})
-        edit_points_resource["attributes"].append({"name": "link", "alias": "Link"})
+        edit_points_resource["attributes"].append({"name": "link", "alias_template": None})
         edit_points_resource["attributes"].append({"name": "jsonflatlist", "alias": "JSON Flat List"})
         edit_points_resource["attributes"].append({
             "name": "jsondictlist",
@@ -971,6 +974,19 @@ class OgcWmsTests(OgcTests):
                 {"name": "key3", "alias": "Key 3"},
             ]
         })
+        edit_points_resource["attributes"].append({
+            "name": "measurement",
+            "alias_template": "The {{attr_name}}",
+            "value_template": "{{feature.measurement}} {{feature.measure_unit}}"
+        })
+        edit_points_resource["attributes"].append({
+            "name": "measure_unit",
+            "value_template": None # Attribute suppressed
+        })
+        edit_points_resource["attributes"].append({
+            "name": "address",
+            "value_template": "{{feature.address}} {{feature.city}}" # Refers to non-existing attribute city
+        })
         edit_points_resource['info_template'] = {
             "type": "sql",
             "db_url": "postgresql:///?service=qwc_geodb",
@@ -980,7 +996,10 @@ class OgcWmsTests(OgcTests):
                   'https://example.com' AS link,
                   '["Item 1", "Item 2"]' AS jsonflatlist,
                   '[{"key3": "Item 3", "key1": "Item 1"}, {"key3": "Item 3", "key2": "Item 2"}]' as jsondictlist,
-                  '{"key2": "Item 2", "key1": "Item 1", "key3": "Item 3"}' as jsondict
+                  '{"key2": "Item 2", "key1": "Item 1", "key3": "Item 3"}' as jsondict,
+                  1.234 as measurement,
+                  'm' as measure_unit,
+                  'Highstreet' as address
                 FROM qwc_geodb.edit_points WHERE id = 1
             """
         }
@@ -1045,10 +1064,32 @@ class OgcWmsTests(OgcTests):
             html.unescape(doc.find("./Layer[@name='edit_points']/Feature/Attribute[@name='JSON Dict']").get("value"))
         )
 
+        # Alias / value templates
+        self.assertEqual(
+            doc.find("./Layer[@name='edit_points']/Feature/Attribute[@name='The measurement']").get("value"),
+            '1.234 m'
+        )
+
+        # Suppressed attribute
+        self.assertTrue(
+            doc.find("./Layer[@name='edit_points']/Feature/Attribute[@name='measure_unit']") is None
+        )
+
+        # Missing attribute due to invalid template
+        self.assertTrue(
+            doc.find("./Layer[@name='edit_points']/Feature/Attribute[@name='address']") is None
+        )
+
         # Link formatting
         self.assertEqual(
             '<a href="https://example.com" target="_blank">https://example.com</a>',
-            html.unescape(doc.find("./Layer[@name='edit_points']/Feature/Attribute[@name='Link']").get("value"))
+            html.unescape(doc.find("./Layer[@name='edit_points']/Feature/Attribute[@attrname='link']").get("value"))
+        )
+
+        # Link attribute without alias (alias_template=None)
+        self.assertEqual(
+            "",
+            html.unescape(doc.find("./Layer[@name='edit_points']/Feature/Attribute[@attrname='link']").get("name"))
         )
 
     def test_wms_getfeatureinfo_geomcentroid(self):

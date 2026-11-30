@@ -462,6 +462,8 @@ Keys can be mapped to aliases via `json_attributes`, i.e.
 }
 ```
 
+JSON attributes can also specify `alias_template` and `value_template`, see below.
+
 **WMS, SQL and custom module info queries**
 
 By default, WMS `GetFeatureInfo` are forwarded to the internal QGIS Server. You can instead query another server, or query a DB via SQL,
@@ -554,6 +556,35 @@ You can apply some basic attribute formatting without having to use templates. T
     ]
     ```
 - Attachments URLs (as written into the feature attributes by the `qwc-data-service` when uploading files) will be automatically resolved to absolute URLs relative to the `data_service_url`, as configured in the OGC service configuration (defaults to `/api/v1/data`).
+
+**Alias and value templates**
+You can specify per-attribute templates for its alias and value to customize their rendering, for example:
+```json
+"attributes": [
+  {"name": "bool", "alias_template": "{{ attr_name | capitalize}}", "value_template": "{{ value }} m^2"}
+  ...
+]
+```
+The following values are available in the templates:
+  * `attr_name`: The (technical) attribute name
+  * `value`: The original attribute value (only available in the `value_template`)
+  * `feature`: Feature with all (raw) attribute values from info result as properties, e.g. `feature.name`.
+  * `info_format`: The output info format
+
+You can furthermore suppress an attribute by setting the `value_template` to `null`. This is useful i.e. when joining attribute values, i.e.:
+```json
+"attributes": [
+  {"name": "address", "value_template": "{{ feature.address }}, {{ feature.post_code }} {{ feature.city }}"},
+  {"name": "post_code", "value_template": null},
+  {"name": "city", "value_template": null}
+  ...
+]
+```
+Finally, you can set the `alias_template` to `null` to suppress the attribute alias. QWC will then render the attribute value spanning the full table width, i.e. omitting the attribute name (if a custom `info_template` is used, the behaviour is up to that template).
+
+If the `value_template` or `alias_template` fail to render, the behaviour will be the same as if they had been set to `null`.
+This means that i.e. if a `value_template` fails to render because it tried to access feature attributes which don't exist 
+(or were filtered by permissions), the entire attribute will be suppressed.
 
 ### Marker params
 
