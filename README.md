@@ -558,6 +558,7 @@ You can apply some basic attribute formatting without having to use templates. T
 - Attachments URLs (as written into the feature attributes by the `qwc-data-service` when uploading files) will be automatically resolved to absolute URLs relative to the `data_service_url`, as configured in the OGC service configuration (defaults to `/api/v1/data`).
 
 **Alias and value templates**
+
 You can specify per-attribute templates for its alias and value to customize their rendering, for example:
 ```json
 "attributes": [
