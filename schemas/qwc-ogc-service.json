@@ -20,74 +20,107 @@
       "title": "Config options",
       "type": "object",
       "properties": {
-        "data_service_url": {
-          "description": "Data service URL (external) for constructing attachment urls in GetFeatureInfo responses. Default: `/api/v1/data/`",
+        "allow_outputformat_unfiltered": {
+          "description": "Optional: List of extra WFS formats allowed (and their content type) in `OUTPUTFORMAT` parameter ; but data will be unfiltered.",
+          "default": {},
+          "type": "object",
+          "additionalProperties": {
+            "type": "string"
+          }
+        },
+        "auth_required": {
+          "description": "Whether to enforce authentication before processing requests.",
+          "default": false,
+          "type": "boolean"
+        },
+        "auth_service_url": {
+          "description": "URL to auth service, used for login redirects.",
+          "default": "/auth/",
           "type": "string"
         },
+        "basic_auth_login_url": {
+          "description": "Login verification URL for requests with basic auth. Example: `http://qwc-auth-service:9090/verify_login`.",
+          "default": [],
+          "type": "array",
+          "items": {
+            "type": "string"
+          }
+        },
+        "data_service_url": {
+          "description": "Data service URL (external) for constructing attachment urls in GetFeatureInfo responses.",
+          "default": "/api/v1/data/",
+          "type": "string"
+        },
+        "date_conversion_rules": {
+          "description": "Conversion rules for feature info date attribute values.",
+          "type": "array",
+          "default": [
+              {"parse": "%Y-%m-%dT%H:%M:%S.%f", "format": "%d.%m.%Y %H:%M:%S"},
+              {"parse": "%Y-%m-%dT%H:%M:%S", "format": "%d.%m.%Y %H:%M:%S"},
+              {"parse": "%Y-%m-%d", "format": "%d.%m.%Y"}
+          ],
+          "items": {
+            "type": "object",
+            "properties": {
+              "parse": {
+                "description": "The parse format string, passed to `datetime.strptime`. Example: `%Y-%m-%d`.",
+                "type": "string"
+              },
+              "format": {
+                "description": "The result format string which which to format the `datetime` object. Example: `%d.%m.%Y`.",
+                "type": "string"
+              }
+            },
+            "required": [
+              "parse",
+              "format"
+            ],
+            "additionalProperties": false
+          }
+        },
         "default_info_template": {
-          "description": "Default HTML info template. Default: `null`",
+          "description": "Default HTML info template.",
+          "default": null,
+          "type": "string"
+        },
+        "default_info_template_base64": {
+          "description": "Default HTML info template, base64 encoded.",
+          "default": null,
           "type": "string"
         },
         "default_info_template_path": {
-          "description": "Path to the default HTML info template. Default: `null`",
+          "description": "Path to the default HTML info template.",
+          "default": null,
           "type": "string"
         },
         "default_qgis_server_url": {
-          "description": "Default base URL for WMS/WFS requests. Default: `http://localhost:8001/ows`",
+          "description": "Default base URL for WMS/WFS requests.",
+          "default": "http://localhost:8001/ows/",
+          "type": "string"
+        },
+        "info_link_text": {
+          "description": "The link text to use for URLs transformed to hyperlinks in info HTML output. You can use `\\1` to refer to the link itself.",
+          "default": "\\1",
           "type": "string"
         },
         "info_templates_path": {
           "description": "Path where custom info templates are store. Default: `/info_templates/`",
+          "default": "/info_templates/",
           "type": "string"
         },
-        "oapi_qgis_server_url": {
-          "description": "Default base URL for OGC API requests. Default: `http://localhost:8001/wfs3`",
-          "type": "string"
-        },
-        "qgis_server_url_tenant_suffix": {
-          "description": "If qgs_resources are placed in tenant specific subdirs, set this property to the respective subdir path portion. Default: `<empty>`",
-          "type": "string"
-        },
-        "basic_auth_login_url": {
-          "description": "Login verification URL for requests with basic auth. Example: `http://qwc-auth-service:9090/verify_login`. Default: `null`",
-          "type": "array",
-          "items": {
-            "type": "string"
-          }
-        },
-        "auth_service_url": {
-          "description": "URL to auth service, used for login redirects. Default: `/auth/`",
-          "type": "string"
-        },
-        "network_timeout": {
-          "description": "Network timeout for requests forwarded to the QGIS Server, in seconds. Default: `30`",
+        "legend_default_font_size": {
+          "description": "Default font size for GetLegendGraphic request.",
+          "default": null,
           "type": "number"
         },
-        "qgis_server_identity_parameter": {
-          "description": "Name of the GET parameter through which the active QWC user will be sent to QGIS Server, to be used i.e. in plugins. Default: `QWC_USERNAME`",
-          "type": "string"
-        },
-        "auth_required": {
-          "description": "Whether to enforce authentication before processing requests. Default: `false`",
-          "type": "boolean"
-        },
-        "public_paths": {
-          "description": "Optional: List of paths that will be accessible without a JWT identity, if `auth_required` is set. Default: `[]`",
-          "type": "array",
-          "items": {
-            "type": "string"
-          }
-        },
-        "oapif_max_limit": {
-          "description": "The maximum limit for OGC API Features requests. Default: `10000`. Must be less or equal the QGIS Server `QGIS_SERVER_API_WFS3_MAX_LIMIT` Env-Var value (which defaults to `10000`).",
-          "type": "number"
-        },
-        "marker_template": {
-          "description": "The marker SLD template",
+        "legend_images_path": {
+          "description": "Path to legend images (required if using `legend_image`).",
+          "default": "/legends/",
           "type": "string"
         },
         "marker_params": {
           "description": "Optional: Marker parameter definitions",
+          "default": {},
           "type": "object",
           "additionalProperties": {
             "type": "object",
@@ -105,22 +138,60 @@
             "additionalProperties": false
           }
         },
-        "allow_outputformat_unfiltered": {
-          "description": "Optional: List of extra WFS formats allowed (and their content type) in `OUTPUTFORMAT` parameter ; but data will be unfiltered.",
-          "type": "object",
-          "additionalProperties": {
-            "type": "string"
-          }
-        },
-        "legend_default_font_size": {
-          "description": "Default font size for GetLegendGraphic request. Default: `null`",
-          "type": "number"
-        },
-        "legend_images_path": {
-          "description": "Path to legend images (required if using `legend_image`). Default: `/legends/`",
+        "marker_template": {
+          "description": "The marker SLD template",
+          "default": null,
           "type": "string"
         },
+        "network_timeout": {
+          "description": "Network timeout for requests forwarded to the QGIS Server, in seconds.",
+          "default": 30,
+          "type": "number"
+        },
+        "oapi_qgis_server_url": {
+          "description": "Default base URL for OGC API requests.",
+          "default": "http://localhost:8001/wfs3",
+          "type": "string"
+        },
+        "oapif_max_limit": {
+          "description": "The maximum limit for OGC API Features requests. Default: `10000`. Must be less or equal the QGIS Server `QGIS_SERVER_API_WFS3_MAX_LIMIT` Env-Var value (which defaults to `10000`).",
+          "default": 10000,
+          "type": "number"
+        },
+        "print_label_queries": {
+          "description": "Queries for additional values to inject into WMS GetPrint requests.",
+          "default": [],
+          "type": "array",
+          "items": {
+            "type": "object",
+            "properties": {
+              "db_url": {
+                "type": "string",
+                "description": "DB url"
+              },
+              "params": {
+                "type": "array",
+                "description": "Names of params to inject into the print params, in order of the values returned by the query.",
+                "items": {
+                  "type": "string"
+                }
+              },
+              "query": {
+                "type": "string",
+                "description": "SQL Query. May contain `$username$`, which will be replaced with the current user name."
+              }
+            },
+            "required": [
+              "db_url",
+              "query",
+              "params"
+            ],
+            "additionalProperties": false
+          }
+        },
         "print_label_values": {
+          "description": "Additional values to inject into WMS GetPrint requests.",
+          "default": [],
           "type": "array",
           "items": {
             "type": "object",
@@ -141,73 +212,43 @@
             "additionalProperties": false
           }
         },
-        "print_label_queries": {
+        "public_paths": {
+          "description": "Optional: List of paths that will be accessible without a JWT identity, if `auth_required` is set.",
+          "default": [],
           "type": "array",
           "items": {
-            "type": "object",
-            "properties": {
-              "db_url": {
-                "type": "string",
-                "description": "DB url"
-              },
-              "query": {
-                "type": "string",
-                "description": "SQL Query. May contain `$username$`, which will be replaced with the current user name."
-              },
-              "params": {
-                "type": "array",
-                "description": "Names of params to inject into the print params, in order of the values returned by the query.",
-                "items": {
-                  "type": "string"
-                }
-              }
-            },
-            "required": [
-              "db_url",
-              "params",
-              "query"
-            ],
-            "additionalProperties": false
+            "type": "string"
           }
         },
-        "print_qgs_postfix": {
-          "description": "Optional QGIS project name postfix, to use a different project when printing. Default: ``",
+        "qgis_server_identity_parameter": {
+          "description": "Name of the GET parameter through which the active QWC user will be sent to QGIS Server, to be used i.e. in plugins.",
+          "default": "QWC_USERNAME",
           "type": "string"
         },
-        "transform_image_urls": {
-          "description": "Whether to transform image URLs to inline images in feature info responses. Default: `true`",
-          "type": "boolean"
+        "qgis_server_url_tenant_suffix": {
+          "description": "If qgs_resources are placed in tenant specific subdirs, set this property to the respective subdir path portion.",
+          "default": "",
+          "type": "string"
+        },
+        "print_qgs_postfix": {
+          "description": "Optional QGIS project name postfix, to use a different project when printing.",
+          "default": "",
+          "type": "string"
         },
         "skip_empty_attributes": {
-          "description": "Whether to skip empty feature attributes in feature info responses. Default: `false`",
+          "description": "Whether to skip empty feature attributes in feature info responses.",
+          "default": false,
+          "type": "boolean"
+        },
+        "transform_image_urls": {
+          "description": "Whether to transform image URLs to inline images in feature info responses.",
+          "default": true,
           "type": "boolean"
         },
         "use_resource_attribute_order": {
-          "description": "Whether to order attributes in GetFeatureInfo responses according to order in the resource definition, rather than the order returned by the QGIS Server. Default: `false`",
+          "description": "Whether to order attributes in GetFeatureInfo responses according to order in the resource definition, rather than the order returned by the QGIS Server.",
+          "default": false,
           "type": "boolean"
-        },
-        "date_conversion_rules": {
-          "description": "Conversion rules for feature info date attribute values.",
-          "type": "object",
-          "properties": {
-            "parse": {
-              "description": "The parse format string, passed to `datetime.strptime`. Example: `%Y-%m-%d`.",
-              "type": "string"
-            },
-            "format": {
-              "description": "The result format string which which to format the `datetime` object. Example: `%d.%m.%Y`.",
-              "type": "string"
-            }
-          },
-          "required": [
-            "parse",
-            "format"
-          ],
-          "additionalProperties": false
-        },
-        "info_link_text": {
-          "description": "The link text to use for URLs transformed to hyperlinks in info HTML output. You can use `\\1` to refer to the link itself. Default: `\\1`.",
-          "type": "string"
         }
       },
       "additionalProperties": false
@@ -283,6 +324,7 @@
               },
               "legend_default_font_size": {
                 "description": "Default font size for GetLegendGraphic request",
+                "default": null,
                 "type": "number"
               },
               "internal_print_layers": {

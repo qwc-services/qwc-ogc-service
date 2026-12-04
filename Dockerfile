@@ -18,6 +18,7 @@ RUN \
     apk del build-deps
 
 COPY src /srv/qwc_service/
+COPY schemas /srv/qwc_service/schemas/
 
 ENV SERVICE_MOUNTPOINT=/ows
 ENV UWSGI_PROCESSES=2

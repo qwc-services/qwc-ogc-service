@@ -609,7 +609,7 @@ requires-dist = [
     { name = "geomet", specifier = ">=1.1.0" },
     { name = "pillow", specifier = ">=13.0.0" },
     { name = "psycopg", extras = ["c"], specifier = ">=3.3.6" },
-    { name = "qwc-services-core", specifier = "~=1.7.0" },
+    { name = "qwc-services-core", specifier = "~=1.8.0" },
     { name = "requests", specifier = "~=2.33.0" },
     { name = "werkzeug", specifier = "~=3.1.4" },
 ]
@@ -619,11 +619,14 @@ dev = [{ name = "python-dotenv", specifier = ">=1.0.1" }]
 
 [[package]]
 name = "qwc-services-core"
-version = "1.7.1"
+version = "1.8.1"
 source = { registry = "https://pypi.org/simple" }
-sdist = { url = "https://files.pythonhosted.org/packages/5f/bb/7f91a2d547343ecd47dc35faf8fabf1be17ec8d442b00615494ade5a0350/qwc_services_core-1.7.1.tar.gz", hash = "sha256:a356220f7c1eaca80a64cfa837a3cdd41d99d6ee1fe3e3a69511b182687db7f0", size = 18470, upload-time = "2026-08-23T18:27:46.901Z" }
+dependencies = [
+    { name = "jsonschema" },
+]
+sdist = { url = "https://files.pythonhosted.org/packages/04/ec/d8f4d55a53fe7b4a41829f2e2875be35bcd0c120f0ebcff07af23e8eacfb/qwc_services_core-1.8.1.tar.gz", hash = "sha256:bf7f3fa077c5a090b430eca4e23323ca37b0e134dab0fade5436421616353cc0", size = 19461, upload-time = "2026-12-04T23:11:03.263Z" }
 wheels = [
-    { url = "https://files.pythonhosted.org/packages/25/65/03a57ff4395fc4225d80e29a7dcb7b923dc0be633b07286a1af7ad716c38/qwc_services_core-1.7.1-py3-none-any.whl", hash = "sha256:c01b0d25770e6f34006a56b70784eaeef4d724f2d77252b2ac4b213c6f97a364", size = 18981, upload-time = "2026-08-23T18:27:46.033Z" },
+    { url = "https://files.pythonhosted.org/packages/c8/a1/0fd1613f2fb986eeee6f14de57151c2a07afd59aaf2ec928d3facdb3da4c/qwc_services_core-1.8.1-py3-none-any.whl", hash = "sha256:159afbc568380146cec7e69494687be291f045cb0adea77a52cb21f0aaad9950", size = 19715, upload-time = "2026-12-04T23:11:02.463Z" },
 ]
 
 [[package]]

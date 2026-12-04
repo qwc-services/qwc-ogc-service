@@ -26,12 +26,12 @@ class WmsHandler(OgcServiceHandler):
         self.legend_default_font_size = config.get("legend_default_font_size")
 
         # Marker template and param definitions
-        self.marker_template = config.get('marker_template', None)
+        self.marker_template = config.get('marker_template')
         self.marker_params = {
             "X": {"type": "number"},
             "Y": {"type": "number"}
         }
-        for key, entry in config.get('marker_params', {}).items():
+        for key, entry in config.get('marker_params').items():
             env_key = "MARKER_" + key.upper()
             value = os.getenv("MARKER_" + key.upper(), entry.get("default", ""))
             self.marker_params[key.upper()] = {
@@ -44,9 +44,9 @@ class WmsHandler(OgcServiceHandler):
                 logger.info(f"Setting default marker param value {key.upper()}={value}")
 
         # GetPrint configuration
-        self.print_qgs_postfix = config.get('print_qgs_postfix', '')
-        self.print_label_queries = config.get('print_label_queries', [])
-        self.print_label_values = config.get('print_label_values', [])
+        self.print_qgs_postfix = config.get('print_qgs_postfix')
+        self.print_label_queries = config.get('print_label_queries')
+        self.print_label_values = config.get('print_label_values')
 
     @staticmethod
     @override

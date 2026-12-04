@@ -7,7 +7,7 @@ import urllib.parse
 
 import requests
 from flask import Flask, json, jsonify, redirect, request
-from flask_restx import Resource
+from flask_restx import fields, Resource
 from qwc_services_core.api import Api
 from qwc_services_core.auth import (
     auth_manager,
@@ -89,9 +89,9 @@ def get_identity_or_auth(ogc_service):
 
 def auth_path_prefix():
     tenant = tenant_handler.tenant()
-    config_handler = RuntimeConfig("ogc", app.logger)
+    config_handler = RuntimeConfig("ogc", app.logger, 'qwc-ogc-service.json')
     config = config_handler.tenant_config(tenant)
-    auth_path = config.get('auth_service_url', '/auth/')
+    auth_path = config.get('auth_service_url')
     return app.session_interface.tenant_path_prefix().rstrip("/") + "/" + auth_path.lstrip("/")
 
 
@@ -103,13 +103,13 @@ def assert_user_is_logged():
         return
 
     tenant = tenant_handler.tenant()
-    config_handler = RuntimeConfig("ogc", app.logger)
+    config_handler = RuntimeConfig("ogc", app.logger, 'qwc-ogc-service.json')
     config = config_handler.tenant_config(tenant)
-    public_paths = config.get("public_paths", [])
+    public_paths = config.get("public_paths")
     if request.path in public_paths:
         return
 
-    if config.get("auth_required", False):
+    if config.get("auth_required"):
         ogc_service = ogc_service_handler()
         identity = get_identity_or_auth(ogc_service)
         if identity is None:
@@ -224,6 +224,32 @@ class OGCAPIFeatures(Resource):
             identity, 'DELETE', service_name, 'features', api_path, format_ext, request.values, None, None
         )
 
+""" service info endpoint """
+@api.route("/service_info")
+class ServiceInfo(Resource):
+    def get(self):
+        return jsonify({
+            "name": "ogc"
+        })
+
+""" schema endpoint """
+@api.route("/schema.json")
+class ConfigSchema(Resource):
+    def get(self):
+        with open(RuntimeConfig.schema_path('qwc-ogc-service.json')) as fh:
+            return jsonify(json.load(fh))
+
+""" config validation endpoint """
+@api.route("/validate_config")
+class ValidateConfig(Resource):
+    @api.expect((fields.Raw(), "JSON service config"))
+    def post(self):
+        handler = RuntimeConfig("ogc", app.logger, 'qwc-ogc-service.json')
+        config = request.get_json()
+        if config is None:
+            return jsonify({"errors": "Invalid or missing JSON payload"}), 400
+
+        return jsonify(handler.validate(config))
 
 """ readyness probe endpoint """
 @app.route("/ready", methods=['GET'])

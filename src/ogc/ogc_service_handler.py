@@ -45,7 +45,7 @@ class OgcServiceHandler(ABC):
         self.qgis_server_url = qgis_server_url
         self.permission_handler = permission_handler
         self.identity = identity
-        self.network_timeout = config.get('network_timeout', 30)
+        self.network_timeout = config.get('network_timeout')
 
     @staticmethod
     @abstractmethod

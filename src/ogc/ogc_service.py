@@ -36,7 +36,7 @@ class OGCService:
         self.tenant = tenant
         self.logger = logger
 
-        config_handler = RuntimeConfig("ogc", logger)
+        config_handler = RuntimeConfig("ogc", logger, 'qwc-ogc-service.json')
         self.config = config_handler.tenant_config(tenant)
 
         # More "specific" handlers first
@@ -50,16 +50,14 @@ class OGCService:
 
         # get internal QGIS server URL from config
         # (default: local qgis-server container)
-        self.default_qgis_server_url = self.config.get(
-            'default_qgis_server_url', 'http://localhost:8001/ows/'
-        ).rstrip('/') + '/'
+        self.default_qgis_server_url = self.config.get('default_qgis_server_url').rstrip('/') + '/'
 
-        qgis_server_url_tenant_suffix = self.config.get('qgis_server_url_tenant_suffix', '').strip('/')
+        qgis_server_url_tenant_suffix = self.config.get('qgis_server_url_tenant_suffix').strip('/')
         if qgis_server_url_tenant_suffix:
             self.default_qgis_server_url += qgis_server_url_tenant_suffix + '/'
 
         self.basic_auth_login_url = self.config.get('basic_auth_login_url')
-        self.qgis_server_identity_parameter = self.config.get("qgis_server_identity_parameter", "QWC_USERNAME")
+        self.qgis_server_identity_parameter = self.config.get("qgis_server_identity_parameter")
 
         self.resources = self.load_resources(self.config)
         self.permissions_handler = PermissionsReader(tenant, logger)

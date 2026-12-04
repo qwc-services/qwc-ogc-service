@@ -21,12 +21,6 @@ from psycopg.rows import dict_row
 from ogc.ogc_service_handler import ServiceException
 from ogc.wms_handler import WmsHandler
 
-DATETIME_CONVERSION_RULES = [
-    {"parse": "%Y-%m-%dT%H:%M:%S.%f", "format": "%d.%m.%Y %H:%M:%S"},
-    {"parse": "%Y-%m-%dT%H:%M:%S", "format": "%d.%m.%Y %H:%M:%S"},
-    {"parse": "%Y-%m-%d", "format": "%d.%m.%Y"}
-]
-
 XML_LAYER_TEMPLATE = jinja2.Template("""
   <Layer title="{{ layer_title|e }}" name="{{ layer_name|e }}" layerinfo="{{ (parent_facade or layer_name)|e }}"
     {{- ' featurereport="%s"' | format(feature_report) if feature_report }}
@@ -93,13 +87,13 @@ class WmsFeatureInfoHandler(WmsHandler):
                 config.get('default_info_template_base64')
             ).decode('utf-8')
 
-        self.transform_image_urls = config.get('transform_image_urls', True)
-        self.skip_empty_attributes = config.get('skip_empty_attributes', False)
-        self.use_resource_attribute_order = config.get('use_resource_attribute_order', False)
-        self.info_templates_path = config.get('info_templates_path', '/info_templates/')
-        self.data_service_url = config.get('data_service_url', '/api/v1/data/').rstrip('/')
-        self.date_conversion_rules = config.get('date_conversion_rules', DATETIME_CONVERSION_RULES)
-        self.link_text = config.get('info_link_text', '\\1')
+        self.transform_image_urls = config.get('transform_image_urls')
+        self.skip_empty_attributes = config.get('skip_empty_attributes')
+        self.use_resource_attribute_order = config.get('use_resource_attribute_order')
+        self.info_templates_path = config.get('info_templates_path')
+        self.data_service_url = config.get('data_service_url').rstrip('/')
+        self.date_conversion_rules = config.get('date_conversion_rules')
+        self.link_text = config.get('info_link_text')
 
         if not self.data_service_url.startswith('http'):
             origin = request.origin or ""

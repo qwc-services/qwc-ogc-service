@@ -53,22 +53,20 @@ class OGCAPIService:
         self.tenant = tenant
         self.logger = logger
 
-        config_handler = RuntimeConfig("ogc", logger)
+        config_handler = RuntimeConfig("ogc", logger, 'qwc-ogc-service.json')
         config = config_handler.tenant_config(tenant)
 
         self.basic_auth_login_url = config.get('basic_auth_login_url')
 
-        self.oapi_qgis_server_url = config.get(
-            'oapi_qgis_server_url', 'http://localhost:8001/wfs3'
-        ).rstrip('/')
+        self.oapi_qgis_server_url = config.get('oapi_qgis_server_url').rstrip('/')
 
-        self.network_timeout = config.get('network_timeout', 30)
+        self.network_timeout = config.get('network_timeout')
 
         self.root_qgis_server_url = urlunparse(urlparse(self.oapi_qgis_server_url)._replace(path=''))
 
-        self.qgis_server_url_tenant_suffix = config.get('qgis_server_url_tenant_suffix', '').strip('/')
+        self.qgis_server_url_tenant_suffix = config.get('qgis_server_url_tenant_suffix').strip('/')
 
-        self.oapif_max_limit = config.get('oapif_max_limit', 10000)
+        self.oapif_max_limit = config.get('oapif_max_limit')
 
         if self.qgis_server_url_tenant_suffix:
             self.qgis_server_url_tenant_suffix += '/'

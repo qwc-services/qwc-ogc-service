@@ -39,7 +39,7 @@ class WmsLegendHandler(WmsHandler):
         :param obj identity: User identity
         """
         super().__init__(logger, config, qgis_server_url, permission_handler, identity)
-        self.legend_images_path = config.get('legend_images_path', '/legends/')
+        self.legend_images_path = config.get('legend_images_path')
         self.legend_default_font_size = config.get("legend_default_font_size")
 
     @staticmethod

@@ -44,7 +44,7 @@ class WfsHandler(OgcServiceHandler):
         :param obj identity: User identity
         """
         super().__init__(logger, config, qgis_server_url, permission_handler, identity)
-        self.allow_outputformat_unfiltered = config.get('allow_outputformat_unfiltered',{})
+        self.allow_outputformat_unfiltered = config.get('allow_outputformat_unfiltered')
 
     @staticmethod
     @override
