@@ -683,7 +683,7 @@ class WmsFeatureInfoHandler(WmsHandler):
                     value = [
                         [{
                             "alias": None,
-                            "value": list_value
+                            "value": json.dumps(list_value) if not isinstance(list_value, str) else list_value
                         }]
                         for list_value in json_value
                     ]
