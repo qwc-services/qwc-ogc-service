@@ -791,8 +791,12 @@ class WmsFeatureInfoHandler(WmsHandler):
         elif isinstance(value, list):
             result = '<table class="identify-attr-subtable"><tbody>'
             for record in value:
-                if isinstance(record, list):
-                    # [[{attr1},{attr2}],[{attr1},{attr2}]]
+                if isinstance(record, list) and record and 'value' in record[0]:
+                    # [
+                    #   [{"alias": "...", "value": "..."},{"alias": "...", "value": "..."}, ...],
+                    #   [{"alias": "...", "value": "..."},{"alias": "...", "value": "..."}, ...]
+                    #   ...
+                    # ]
                     for item in record:
                         if item['value'] is None:
                             continue
@@ -808,8 +812,8 @@ class WmsFeatureInfoHandler(WmsHandler):
                                 f'<td class="identify-attr-value wrap">{self.render_template_value(item["value"])}</td>' + \
                                 '</tr>'
                     result += '<tr><td class="identify-attr-spacer" colspan="2"></td></tr>'
-                elif isinstance(record, dict):
-                    #[{attr1}, {attr2}]
+                elif isinstance(record, dict) and record and 'value' in record:
+                    # [{"alias": "...", "value": "..."},{"alias": "...", "value": "..."}, ...]
                     if record['value'] is None:
                         continue
                     elif record['alias'] is None:
