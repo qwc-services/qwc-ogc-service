@@ -108,9 +108,9 @@ class WfsHandler:
                 params.get('OUTPUTFORMAT', "").lower(),
                 'gml3' if params['VERSION'] == '1.1.0' else 'gml2'
             )
-        elif request == 'TRANSACTION' and data:
-            # Filter WFS Transaction data
-            error = self.__check_transaction(data, permissions)
+
+        if data:
+            error = self.__check_post_data(request, data, permissions)
             if error:
                 return error
 
@@ -140,15 +140,31 @@ class WfsHandler:
         for key, value in NS_MAP.items():
             ElementTree.register_namespace(key, value)
 
-    def __check_transaction(self, data, permissions):
-        """Filter WFS transaction body filtered by permissions.
+    def __check_post_data(self, request, data, permissions):
+        """Filter WFS POST body by permissions.
 
+        :param request str: The WFS request
         :param data obj: The POST payload
         :param obj permissions: OGC service permission
         """
+        if not data['contentType'].startswith('text/xml'):
+            return None
+
         self.__register_namespaces()
-        root = ElementTree.fromstring(data['body'])
-        error = None
+        try:
+            root = ElementTree.fromstring(data['body'])
+        except Exception:
+            return (
+                "RequestNotWellFormed",
+                "The POST body is not valid XML"
+            )
+
+        # Check if root element name matches request
+        if root.tag.removeprefix('{%s}' % NS_MAP['wfs']).upper() != request:
+            return (
+                "RequestNotWellFormed",
+                "The POST body root tag does not match REQUEST"
+            )
 
         # Filter insert
         for insertEl in root.findall('wfs:Insert', NS_MAP):

@@ -1068,7 +1068,7 @@ class OgcTestCase(unittest.TestCase):
             with test_config(self.WFS_RESOURCES, permissions):
                 ogc_service = server.ogc_service_handler()
                 ogc_permissions = ogc_service.service_permissions('test', 'wfs_test', 'WFS')
-            req_data = {'body': insert_payload}
+            req_data = {'body': insert_payload, 'contentType': 'text/xml'}
             error = WfsHandler(server.app.logger).process_request('TRANSACTION', params, ogc_permissions, req_data)
             self.assertEqual(error, None)
             diff = xmldiff(insert_payload, req_data['body'])
@@ -1107,7 +1107,7 @@ class OgcTestCase(unittest.TestCase):
             with test_config(self.WFS_RESOURCES, permissions):
                 ogc_service = server.ogc_service_handler()
                 ogc_permissions = ogc_service.service_permissions('test', 'wfs_test', 'WFS')
-            req_data = {'body': insert_payload}
+            req_data = {'body': insert_payload, 'contentType': 'text/xml'}
             error = WfsHandler(server.app.logger).process_request('TRANSACTION', params, ogc_permissions, req_data)
             self.assertEqual(error, None)
             self.assertTrue("<qgs:ÖV-_Haltestellen>".encode('utf-8') not in req_data['body'], "Filtered %s insert transaction document does not contain typename ÖV-_Haltestellen" % version)
@@ -1127,7 +1127,7 @@ class OgcTestCase(unittest.TestCase):
             delete_payload_qgs = delete_payload.replace("@FID@", ins_fid_qgs)
             delete_data_qgs = {"body": delete_payload_qgs, "contentType": "text/xml"}
 
-            req_data = {'body': delete_payload_qgs}
+            req_data = {'body': delete_payload_qgs, 'contentType': 'text/xml'}
             WfsHandler(server.app.logger).process_request('TRANSACTION', params, ogc_permissions, req_data)
             self.assertTrue("<wfs:Delete typeName=\"ÖV-_Haltestellen\">".encode('utf-8') not in req_data['body'], "Filtered %s delete transaction document does not contain typename ÖV-_Haltestellen" % version)
             self.assertTrue('<ogc:FeatureId fid="ÖV-_Haltestellen.'.encode('utf-8') not in req_data['body'], "Filtered %s delete transaction document does not contain typename ÖV-_Haltestellen" % version)
@@ -1203,7 +1203,7 @@ class OgcTestCase(unittest.TestCase):
             with test_config(self.WFS_RESOURCES, permissions):
                 ogc_service = server.ogc_service_handler()
                 ogc_permissions = ogc_service.service_permissions('test', 'wfs_test', 'WFS')
-            req_data = {'body': update_payload}
+            req_data = {'body': update_payload, 'contentType': 'text/xml'}
             error = WfsHandler(server.app.logger).process_request('TRANSACTION', params, ogc_permissions, req_data)
             self.assertEqual(error, None)
             diff = xmldiff(update_payload, req_data["body"])
@@ -1230,7 +1230,7 @@ class OgcTestCase(unittest.TestCase):
             with test_config(self.WFS_RESOURCES, permissions):
                 ogc_service = server.ogc_service_handler()
                 ogc_permissions = ogc_service.service_permissions('test', 'wfs_test', 'WFS')
-            req_data = {'body': update_payload}
+            req_data = {'body': update_payload, 'contentType': 'text/xml'}
             error = WfsHandler(server.app.logger).process_request('TRANSACTION', params, ogc_permissions, req_data)
             self.assertEqual(error, None)
             self.assertTrue('<wfs:Update typeName="ÖV-_Haltestellen">'.encode('utf-8') not in req_data['body'], "Filtered %s update transaction document does not contain typename ÖV-_Haltestellen" % version)
