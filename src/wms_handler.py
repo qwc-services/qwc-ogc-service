@@ -399,6 +399,15 @@ class WmsHandler:
                             '{%s}type' % xlinkns: 'simple'
                         })
                         legendUrlEl.append(onlineResourceEl)
+                    elif (onlineResourceEl := legendUrlEl.find(f'./{np}OnlineResource', ns)) is not None:
+                        # Fix QGIS 3.44 bug: group legend URL contains LAYER=<layer_title> instead of LAYER=<layer_name>
+                        titleEl = layerEl.find(f'{np}Title', ns)
+                        legendUrl = urlparse(onlineResourceEl.get(f'{{{xlinkns}}}href'))
+                        legendUrlQuery = dict(parse_qsl(legendUrl.query))
+                        if titleEl is not None and legendUrlQuery['LAYER'] == titleEl.text:
+                            legendUrlQuery['LAYER'] = nameEl.text
+                            legendUrl = legendUrl._replace(query = urlencode(legendUrlQuery, doseq=True))
+                            onlineResourceEl.set(f'{{{xlinkns}}}href', legendUrl.geturl())
 
                     # Inject editConfig if layer is editable
                     layer_name = nameEl.text if nameEl is not None else permissions['service_name'].split('/')[-1]
