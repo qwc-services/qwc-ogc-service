@@ -751,3 +751,16 @@ class OgcWfsTests(OgcTests):
                 "The server encountered an internal error or misconfiguration" in ogc_response.text,
                 f"Filtered {version} update document returns error via ogc-service"
             )
+
+    def test_wfs_transaction_body_mismatch(self):
+        ### Check for request with mismatching REQUEST and XML body ###
+        for version in ["1.0.0", "1.1.0"]:
+            params = self.TRANSACTION_PARAMS(version)
+            params['REQUEST'] = 'GetCapabilities'
+            update_data = self.TRANSACTION_UPDATE_PAYLOAD(version, "1")
+
+            with self.use_config(self.WFS_RESOURCES, self.WFS_PERMISSIONS):
+                ogc_response = self.ogc_post('wfs_test', params, update_data)
+            self.assertTrue(
+                "The POST body root tag does not match REQUEST" in ogc_response.text
+            )
