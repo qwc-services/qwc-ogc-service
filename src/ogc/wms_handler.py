@@ -172,9 +172,14 @@ class WmsHandler(OgcServiceHandler):
             # Inject custom labels
             username = get_username(self.identity) or ''
             for label in self.print_label_queries:
-                sql = label["query"].replace("$username$", f"{username}")
+                sql = label["query"]
+                if '$username$' in label["query"]:
+                    self.logger.warning(
+                        "Please use %(username)s instead of unsafe '$username$' in print_label_queries SQL queries"
+                    )
+                    sql = sql.replace("$username$", "' || %(username)s || '")
                 with psycopg.connect(label["db_url"]) as conn:
-                    row = conn.execute(sql).fetchone()
+                    row = conn.execute(sql, {"username": username}).fetchone()
                 if row:
                     for idx, param in enumerate(label['params']):
                         req.params[param] = row[idx]

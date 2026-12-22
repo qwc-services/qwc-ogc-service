@@ -1290,7 +1290,7 @@ class OgcWmsTests(OgcTests):
             "print_label_queries": [
                 {
                     "db_url": "postgresql:///?service=qwc_configdb",
-                    "query": "SELECT description FROM qwc_config.users WHERE name = 'admin'",
+                    "query": "SELECT description FROM qwc_config.users WHERE name = %(username)s",
                     "params": [
                         "USER_DESC"
                     ]
@@ -1308,10 +1308,10 @@ class OgcWmsTests(OgcTests):
             ogc_service = self.server.ogc_service_handler()
             ogc_permissions = ogc_service.service_permissions('test', 'wms_test', 'WMS')
             qgis_server_url = os.getenv('QGIS_SERVER_URL', 'http://localhost:8001/ows/').rstrip('/') + "/"
-            handler = WmsHandler(self.server.app.logger, ogc_service.config, qgis_server_url, None, "testuser")
+            handler = WmsHandler(self.server.app.logger, ogc_service.config, qgis_server_url, None, "admin")
         req = OgcRequest(qgis_server_url, "GET", "wms_test", self.GETPRINT_PARAMS, None)
         req = handler.adjust_request_params(req, ogc_permissions)
-        self.assertEqual(req.params.get('USERNAME'), "testuser")
+        self.assertEqual(req.params.get('USERNAME'), "admin")
         self.assertEqual(req.params.get('USER_DESC'), "Default admin user")
         self.assertEqual(req.service_name, "wms_test_print")
 
